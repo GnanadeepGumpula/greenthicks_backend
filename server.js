@@ -13,7 +13,7 @@ const deliveryRoutes = require("./routes/delivery")
 const serviceAreaRoutes = require("./routes/serviceAreas")
 const favoritesRoutes = require("./routes/favorites")
 const adminRoutes = require("./routes/admin")
-const adminNotificationsRoutes = require("./routes/adminNotifications")
+const adminNotificationsRoutes = require("./routes/adminnotifications")
 const adminSettingsRoutes = require("./routes/adminSettings")
 const cancellationsRoutes = require("./routes/cancellations")
 const returnsRoutes = require("./routes/returns")
@@ -28,8 +28,11 @@ const app = express()
 // Environment variables validation
 console.log("🔍 Checking environment variables...")
 
-const requiredEnvVars = ["MONGODB_URI"]
-const missingEnvVars = requiredEnvVars.filter((varName) => !process.env[varName])
+const missingEnvVars = []
+
+if (!process.env.MONGO_URI && !process.env.MONGODB_URI) {
+  missingEnvVars.push("MONGO_URI or MONGODB_URI")
+}
 
 if (missingEnvVars.length > 0) {
   console.error("❌ Missing required environment variables:", missingEnvVars.join(", "))
@@ -220,46 +223,52 @@ app.get("/api/greenthicks", (req, res) => {
   res.json({ message: "API is working" })
 })
 
-// Start server
-const PORT = process.env.PORT || 5000
-app.listen(PORT, () => {
-  console.log(`\n🚀 GreenThicks Server Started Successfully!`)
-  console.log(`📍 Port: ${PORT}`)
-  console.log(`🌍 Environment: ${process.env.NODE_ENV || "development"}`)
-  console.log(`📊 Health check: http://localhost:${PORT}/health`)
-  console.log(`🧪 API test: http://localhost:${PORT}/api/greenthicks`)
+// Export app for serverless platforms like Vercel.
+module.exports = app
 
-  // Display service status
-  console.log(`\n📋 Service Status:`)
-  console.log(
-    `   💳 Razorpay: ${process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? "✅ Ready" : "⚠️  Not configured"}`,
-  )
-  console.log(`   🗺️  Google Maps: ${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ? "✅ Ready" : "⚠️  Not configured"}`)
-  console.log(`   📧 Email: ${process.env.EMAIL_USER && process.env.EMAIL_PASS ? "✅ Ready" : "⚠️  Not configured"}`)
-  console.log(`   📱 WhatsApp: ${process.env.WHATSAPP_ACCESS_TOKEN ? "✅ Ready" : "⚠️  Not configured"}`)
-  console.log(`   💬 SMS: ${process.env.TWILIO_ACCOUNT_SID ? "✅ Ready" : "⚠️  Not configured"}`)
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000
+  app.listen(PORT, () => {
+    console.log(`\n🚀 GreenThicks Server Started Successfully!`)
+    console.log(`📍 Port: ${PORT}`)
+    console.log(`🌍 Environment: ${process.env.NODE_ENV || "development"}`)
+    console.log(`📊 Health check: http://localhost:${PORT}/health`)
+    console.log(`🧪 API test: http://localhost:${PORT}/api/greenthicks`)
 
-  console.log(`\n🎉 Server is ready to handle requests!`)
-})
+    // Display service status
+    console.log(`\n📋 Service Status:`)
+    console.log(
+      `   💳 Razorpay: ${process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? "✅ Ready" : "⚠️  Not configured"}`,
+    )
+    console.log(
+      `   🗺️  Google Maps: ${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ? "✅ Ready" : "⚠️  Not configured"}`,
+    )
+    console.log(`   📧 Email: ${process.env.EMAIL_USER && process.env.EMAIL_PASS ? "✅ Ready" : "⚠️  Not configured"}`)
+    console.log(`   📱 WhatsApp: ${process.env.WHATSAPP_ACCESS_TOKEN ? "✅ Ready" : "⚠️  Not configured"}`)
+    console.log(`   💬 SMS: ${process.env.TWILIO_ACCOUNT_SID ? "✅ Ready" : "⚠️  Not configured"}`)
 
-// Graceful shutdown
-process.on("SIGTERM", () => {
-  console.log("\n🛑 SIGTERM received. Shutting down gracefully...")
-  process.exit(0)
-})
+    console.log(`\n🎉 Server is ready to handle requests!`)
+  })
 
-process.on("SIGINT", () => {
-  console.log("\n🛑 SIGINT received. Shutting down gracefully...")
-  process.exit(0)
-})
+  // Graceful shutdown
+  process.on("SIGTERM", () => {
+    console.log("\n🛑 SIGTERM received. Shutting down gracefully...")
+    process.exit(0)
+  })
 
-// Handle uncaught exceptions
-process.on("uncaughtException", (err) => {
-  console.error("🚨 Uncaught Exception:", err)
-  process.exit(1)
-})
+  process.on("SIGINT", () => {
+    console.log("\n🛑 SIGINT received. Shutting down gracefully...")
+    process.exit(0)
+  })
 
-process.on("unhandledRejection", (err) => {
-  console.error("🚨 Unhandled Rejection:", err)
-  process.exit(1)
-})
+  // Handle uncaught exceptions
+  process.on("uncaughtException", (err) => {
+    console.error("🚨 Uncaught Exception:", err)
+    process.exit(1)
+  })
+
+  process.on("unhandledRejection", (err) => {
+    console.error("🚨 Unhandled Rejection:", err)
+    process.exit(1)
+  })
+}
